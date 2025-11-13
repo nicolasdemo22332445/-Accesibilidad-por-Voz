@@ -1,0 +1,1101 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+
+void main() {
+  runApp(MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Formulario Accesible',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: AccessibleFormScreen(),
+    );
+  }
+}
+
+class AccessibleFormScreen extends StatefulWidget {
+  @override
+  _AccessibleFormScreenState createState() => _AccessibleFormScreenState();
+}
+
+class _AccessibleFormScreenState extends State<AccessibleFormScreen> {
+  final FlutterTts flutterTts = FlutterTts();
+  final stt.SpeechToText speechToText = stt.SpeechToText();
+  final _formKey = GlobalKey<FormState>();
+
+  // Controladores para los campos de texto
+  TextEditingController _nombreController = TextEditingController();
+  TextEditingController _emailController = TextEditingController();
+  TextEditingController _telefonoController = TextEditingController();
+  TextEditingController _mensajeController = TextEditingController();
+  TextEditingController _paisController = TextEditingController(); // NUEVO
+
+  String _selectedOption = 'Opción 1';
+  bool _aceptoTerminos = false;
+
+  // Variables para control de voz
+  bool _isListening = false;
+  bool _ttsEnabled = true;
+  double _ttsVolume = 1.0;
+  String? _currentListeningField;
+
+  // Mapa amplio de prefijos (nombres en minúscula, sin tildes preferiblemente)
+  final Map<String, String> _countryPrefixes = {
+    'afganistan': '+93', 'afganistán': '+93',
+    'albania': '+355',
+    'argelia': '+213',
+    'andorra': '+376',
+    'angola': '+244',
+    'antigua y barbuda': '+1-268',
+    'argentina': '+54',
+    'armenia': '+374',
+    'australia': '+61',
+    'austria': '+43',
+    'azerbaiyan': '+994', 'azerbaiyán': '+994',
+    'bahamas': '+1-242',
+    'bahrein': '+973', 'bahrein': '+973', 'baréin': '+973',
+    'bangladesh': '+880', 'bangladesh': '+880',
+    'barbados': '+1-246',
+    'belarus': '+375', 'bielorrusia': '+375',
+    'belgica': '+32', 'bélgica': '+32',
+    'belize': '+501',
+    'benin': '+229', 'benín': '+229',
+    'bhutan': '+975', 'butan': '+975', 'bután': '+975',
+    'bolivia': '+591',
+    'bosnia y herzegovina': '+387',
+    'botswana': '+267',
+    'brasil': '+55',
+    'brunei': '+673', 'brunei': '+673',
+    'bulgaria': '+359',
+    'burkina faso': '+226',
+    'burundi': '+257',
+    'cabo verde': '+238',
+    'camboya': '+855', 'cambodia': '+855',
+    'camerun': '+237', 'camerún': '+237',
+    'canada': '+1', 'canadá': '+1',
+    'chad': '+235', 'chad': '+235',
+    'chile': '+56',
+    'china': '+86',
+    'chipre': '+357',
+    'colombia': '+57',
+    'comoras': '+269',
+    'congo': '+242',
+    'república democrática del congo': '+243',
+    'costa rica': '+506',
+    'costa de marfil': '+225',
+    'croacia': '+385',
+    'cuba': '+53',
+    'dinamarca': '+45',
+    'djibouti': '+253', 'yibuti': '+253', 'yibutí': '+253',
+    'dominica': '+1-767',
+    'ecuador': '+593',
+    'egipto': '+20',
+    'el salvador': '+503',
+    'emiratos arabes unidos': '+971', 'emiratos árabes unidos': '+971',
+    'eritrea': '+291',
+    'eslovaquia': '+421',
+    'eslovenia': '+386',
+    'espana': '+34', 'españa': '+34',
+    'estados unidos': '+1', 'estados unidos de america': '+1', 'usa': '+1', 'united states': '+1',
+    'estonioa': '+372', 'estonia': '+372',
+    'etiopia': '+251', 'etiopía': '+251', 'etiopía': '+251',
+    'filipinas': '+63',
+    'finlandia': '+358',
+    'francia': '+33',
+    'gabón': '+241', 'gabon': '+241',
+    'gambia': '+220',
+    'georgia': '+995',
+    'germany': '+49', 'alemania': '+49',
+    'ghana': '+233', 'ghaná': '+233',
+    'grecia': '+30',
+    'granada': '+1-473',
+    'guatemala': '+502',
+    'guinea': '+224',
+    'guinea-bissau': '+245', 'guinea bissau': '+245',
+    'guinea ecuatorial': '+240',
+    'guyana': '+592',
+    'haiti': '+509',
+    'holanda': '+31', 'netherlands': '+31',
+    'honduras': '+504',
+    'hungria': '+36', 'hungría': '+36',
+    'india': '+91',
+    'indonesia': '+62',
+    'irlanda': '+353',
+    'islandia': '+354',
+    'israel': '+972',
+    'italia': '+39',
+    'jamaica': '+1-876',
+    'japon': '+81', 'japón': '+81',
+    'jordania': '+962',
+    'kazajistan': '+7', 'kazajistán': '+7',
+    'kenya': '+254', 'kenia': '+254',
+    'kirguistan': '+996', 'kirguistán': '+996',
+    'kiribati': '+686',
+    'kosovo': '+383',
+    'kuwait': '+965',
+    'laos': '+856',
+    'letonia': '+371', 'letonia': '+371',
+    'libano': '+961', 'líbano': '+961',
+    'liberia': '+231',
+    'libia': '+218',
+    'liechtenstein': '+423',
+    'lituania': '+370',
+    'luxemburgo': '+352', 'luxembourg': '+352',
+    'madagascar': '+261',
+    'malasia': '+60',
+    'malawi': '+265',
+    'maldivas': '+960',
+    'mali': '+223',
+    'malta': '+356',
+    'islas marshall': '+692',
+    'mauritania': '+222',
+    'mauricio': '+230',
+    'mexico': '+52', 'méxico': '+52',
+    'micronesia': '+691',
+    'moldavia': '+373', 'moldova': '+373',
+    'mónaco': '+377', 'monaco': '+377',
+    'mongolia': '+976',
+    'montenegro': '+382',
+    'marruecos': '+212', 'marocco': '+212',
+    'mozambique': '+258',
+    'namibia': '+264',
+    'nauru': '+674',
+    'nepal': '+977',
+    'nicaragua': '+505',
+    'niger': '+227', 'níger': '+227',
+    'nigeria': '+234',
+    'noruega': '+47',
+    'nueva zelanda': '+64',
+    'oman': '+968', 'omán': '+968',
+    'pakistan': '+92', 'pakistán': '+92',
+    'palaos': '+680',
+    'panama': '+507',
+    'papua nueva guinea': '+675',
+    'paraguay': '+595',
+    'peru': '+51', 'perú': '+51',
+    'polonia': '+48',
+    'portugal': '+351',
+    'qatar': '+974',
+    'republica checa': '+420', 'república checa': '+420',
+    'ruanda': '+250',
+    'rumania': '+40', 'romania': '+40',
+    'rusia': '+7', 'russian federation': '+7',
+    'san marino': '+378',
+    'samoa': '+685',
+    'santa lucia': '+1-758',
+    'saint vincent and the grenadines': '+1-784',
+    'santo tome y principe': '+239',
+    'senegal': '+221',
+    'serbia': '+381',
+    'seychelles': '+248',
+    'sierra leona': '+232',
+    'singapur': '+65', 'singapore': '+65',
+    'siria': '+963',
+    'somalia': '+252',
+    'sudafrica': '+27',
+    'sudán': '+249', 'sudan': '+249',
+    'sudán del sur': '+211',
+    'suecia': '+46',
+    'suiza': '+41',
+    'surinam': '+597',
+    'tailandia': '+66',
+    'tanzania': '+255',
+    'tajikistan': '+992', 'tadjikistan': '+992',
+    'togo': '+228',
+    'tonga': '+676',
+    'trinidad y tobago': '+1-868',
+    'tunisia': '+216', 'túnez': '+216',
+    'turquia': '+90', 'turquía': '+90',
+    'turkmenistan': '+993',
+    'tuvalu': '+688',
+    'uganda': '+256',
+    'ucrania': '+380', 'ukraine': '+380',
+    'uruguay': '+598',
+    'uzbekistan': '+998', 'uzbekistán': '+998',
+    'vanuatu': '+678',
+    'venezuela': '+58',
+    'vietnam': '+84', 'vietnam': '+84',
+    'yemen': '+967',
+    'zambia': '+260',
+    'zimbabue': '+263', 'zimbabwe': '+263',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _initTts();
+    _initSpeech();
+
+    // Escuchar cambios escritos en el campo País para actualizar prefijo
+    _paisController.addListener(() {
+      String text = _paisController.text;
+      if (text.trim().length >= 2) {
+        _updatePhonePrefixByCountry(text);
+      }
+    });
+  }
+
+  _initTts() async {
+    await flutterTts.setLanguage("es-ES");
+    await flutterTts.setSpeechRate(0.5);
+    await flutterTts.setVolume(_ttsVolume);
+  }
+
+  _initSpeech() async {
+    bool available = await speechToText.initialize(
+      onStatus: (status) {
+        print('Speech status: $status');
+        if (status == 'done') {
+          setState(() {
+            _isListening = false;
+            _currentListeningField = null;
+          });
+        }
+      },
+      onError: (error) {
+        print('Speech error: $error');
+        setState(() {
+          _isListening = false;
+          _currentListeningField = null;
+        });
+      },
+    );
+
+    if (!available) {
+      _speak("El reconocimiento de voz no está disponible");
+    }
+  }
+
+  _speak(String text) async {
+    if (text.isNotEmpty && _ttsEnabled) {
+      await flutterTts.speak(text);
+    }
+  }
+
+  _stopTts() async {
+    await flutterTts.stop();
+  }
+
+  _toggleTTS() {
+    setState(() {
+      _ttsEnabled = !_ttsEnabled;
+    });
+    _speak(_ttsEnabled ? "Voz activada" : "Voz desactivada");
+  }
+
+  _changeVolume(double volume) {
+    setState(() {
+      _ttsVolume = volume;
+    });
+    flutterTts.setVolume(volume);
+  }
+
+  _readFieldDescription(String fieldName, String description) {
+    _speak("Campo $fieldName. $description");
+  }
+
+  // Procesar texto para convertir "arroba" por "@"
+  String _processEmailText(String text) {
+    return text
+        .replaceAll(' arroba ', '@')
+        .replaceAll('arroba', '@')
+        .replaceAll(' arroba', '@')
+        .replaceAll('arroba ', '@');
+  }
+
+  // Método para normalizar texto (quitar tildes mínimamente y pasar a minúsculas)
+  String _normalize(String s) {
+    return s
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ñ', 'n')
+        .replaceAll(RegExp(r'[^a-z0-9\s\-]'), '')
+        .trim();
+  }
+
+  // Actualiza prefijo del teléfono según país ingresado (voz o texto)
+  void _updatePhonePrefixByCountry(String country) {
+    String normalized = _normalize(country);
+    if (normalized.isEmpty) return;
+
+    // Buscar clave exacta o aproximada
+    String? prefix;
+    if (_countryPrefixes.containsKey(normalized)) {
+      prefix = _countryPrefixes[normalized];
+    } else {
+      // Intentar buscar coincidencia por contains (p. ej. "estados unidos" en "estados unidos de america")
+      for (final entry in _countryPrefixes.entries) {
+        if (normalized.contains(entry.key)) {
+          prefix = entry.value;
+          break;
+        }
+      }
+    }
+
+    if (prefix != null) {
+      setState(() {
+        String current = _telefonoController.text.trim();
+        // Si teléfono vacío -> poner prefijo y un espacio
+        if (current.isEmpty) {
+          _telefonoController.text = '$prefix ';
+        } else {
+          // Reemplazar prefijo existente si hay (+... al inicio)
+          if (current.startsWith('+')) {
+            // Reemplazar +cualquiernumero (incluyendo guiones) al inicio
+            String remainder = current.replaceFirst(RegExp(r'^\+[\d\-\s]+'), '').trim();
+            _telefonoController.text = '$prefix ${remainder.isEmpty ? '' : remainder}';
+          } else {
+            // No empezaba con prefijo -> agregarlo delante
+            _telefonoController.text = '$prefix $current';
+          }
+        }
+      });
+      _speak("Prefijo telefónico actualizado a $prefix para $country");
+    } else {
+      // No reconocido -> no modificar, pero si viene vacío y hay prefijo por defecto, opcional
+      // _speak("No se reconoció el país $country, manteniendo el prefijo actual");
+      // (silencio para evitar demasiadas lecturas al escribir)
+    }
+  }
+
+  // Llenado individual de un campo específico
+  _startFieldVoiceInput(
+    String fieldName,
+    TextEditingController controller, {
+    bool isEmail = false,
+  }) async {
+    // Si ya está escuchando este campo, detener
+    if (_isListening && _currentListeningField == fieldName) {
+      await _stopListening();
+      return;
+    }
+
+    // Detener cualquier TTS en curso
+    await _stopTts();
+
+    // Detener cualquier grabación previa
+    if (_isListening) {
+      await speechToText.stop();
+    }
+
+    setState(() {
+      _isListening = true;
+      _currentListeningField = fieldName;
+    });
+
+    await _listenForField(fieldName, controller, isEmail: isEmail);
+  }
+
+  _listenForField(
+    String fieldName,
+    TextEditingController controller, {
+    bool isEmail = false,
+  }) async {
+    await speechToText.listen(
+      onResult: (result) {
+        if (result.finalResult) {
+          String recognizedText = result.recognizedWords;
+          if (recognizedText.isNotEmpty) {
+            // Procesar texto si es email
+            if (isEmail) {
+              recognizedText = _processEmailText(recognizedText);
+            }
+            _fillField(fieldName, controller, recognizedText);
+          }
+        }
+      },
+      listenFor: Duration(seconds: 10),
+      pauseFor: Duration(seconds: 3),
+      partialResults: true,
+      localeId: "es_ES",
+    );
+  }
+
+  _fillField(String fieldName, TextEditingController controller, String text) {
+    setState(() {
+      controller.text = text;
+      _isListening = false;
+      _currentListeningField = null;
+    });
+
+    // Si llenaron País por voz -> actualizar prefijo
+    if (fieldName.toLowerCase().contains('país') ||
+        fieldName.toLowerCase().contains('pais')) {
+      _updatePhonePrefixByCountry(text);
+    }
+
+    // Confirmación breve y opcional
+    if (_ttsEnabled) {
+      _speak("Campo $fieldName llenado");
+    }
+  }
+
+  // Escuchar para seleccionar opción del dropdown
+  _startDropdownVoiceInput() async {
+    if (_isListening && _currentListeningField == 'dropdown') {
+      await _stopListening();
+      return;
+    }
+
+    await _stopTts();
+
+    if (_isListening) {
+      await speechToText.stop();
+    }
+
+    setState(() {
+      _isListening = true;
+      _currentListeningField = 'dropdown';
+    });
+
+    _speak(
+      "¿Qué opción desea seleccionar? Diga opción uno, dos, tres o cuatro",
+    );
+
+    await speechToText.listen(
+      onResult: (result) {
+        if (result.finalResult) {
+          final recognizedText = result.recognizedWords.toLowerCase();
+          _processDropdownVoiceInput(recognizedText);
+        }
+      },
+      listenFor: Duration(seconds: 8),
+      pauseFor: Duration(seconds: 3),
+      partialResults: true,
+      localeId: "es_ES",
+    );
+  }
+
+  _processDropdownVoiceInput(String text) {
+    String? selectedOption;
+
+    if (text.contains('uno') ||
+        text.contains('1') ||
+        text.contains('primera')) {
+      selectedOption = 'Opción 1';
+    } else if (text.contains('dos') ||
+        text.contains('2') ||
+        text.contains('segunda')) {
+      selectedOption = 'Opción 2';
+    } else if (text.contains('tres') ||
+        text.contains('3') ||
+        text.contains('tercera')) {
+      selectedOption = 'Opción 3';
+    } else if (text.contains('cuatro') ||
+        text.contains('4') ||
+        text.contains('cuarta')) {
+      selectedOption = 'Opción 4';
+    }
+
+    if (selectedOption != null) {
+      setState(() {
+        _selectedOption = selectedOption!;
+        _isListening = false;
+        _currentListeningField = null;
+      });
+      _speak("Seleccionada $selectedOption");
+    } else {
+      _speak(
+        "No se reconoció la opción. Por favor diga opción uno, dos, tres o cuatro",
+      );
+      setState(() {
+        _isListening = false;
+        _currentListeningField = null;
+      });
+    }
+  }
+
+  // Envío del formulario por voz
+  _startSubmitVoiceInput() async {
+    if (_isListening && _currentListeningField == 'submit') {
+      await _stopListening();
+      return;
+    }
+
+    await _stopTts();
+
+    if (_isListening) {
+      await speechToText.stop();
+    }
+
+    setState(() {
+      _isListening = true;
+      _currentListeningField = 'submit';
+    });
+
+    _speak(
+      "¿Desea enviar el formulario? Diga sí para enviar o no para cancelar",
+    );
+
+    await speechToText.listen(
+      onResult: (result) {
+        if (result.finalResult) {
+          final recognizedText = result.recognizedWords.toLowerCase();
+          _processSubmitVoiceInput(recognizedText);
+        }
+      },
+      listenFor: Duration(seconds: 8),
+      pauseFor: Duration(seconds: 3),
+      partialResults: true,
+      localeId: "es_ES",
+    );
+  }
+
+  _processSubmitVoiceInput(String text) {
+    setState(() {
+      _isListening = false;
+      _currentListeningField = null;
+    });
+
+    if (text.contains('sí') || text.contains('si') || text.contains('enviar')) {
+      _submitForm();
+    } else if (text.contains('no') || text.contains('cancelar')) {
+      _speak("Envío cancelado");
+    } else {
+      _speak(
+        "No se reconoció la respuesta. Use el botón para enviar manualmente",
+      );
+    }
+  }
+
+  _stopListening() async {
+    await _stopTts();
+    await speechToText.stop();
+    setState(() {
+      _isListening = false;
+      _currentListeningField = null;
+    });
+  }
+
+  _submitForm() {
+    if (_formKey.currentState!.validate()) {
+      if (!_aceptoTerminos) {
+        _speak("Debe aceptar los términos y condiciones");
+        return;
+      }
+
+      _speak("Formulario enviado correctamente. Gracias por registrarse");
+      // Aquí procesarías el formulario
+    } else {
+      _speak("Por favor, corrija los errores en el formulario");
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('FORMULARIO ACCESIBLE'),
+        actions: [
+          IconButton(
+            icon: Icon(_ttsEnabled ? Icons.volume_up : Icons.volume_off),
+            onPressed: _toggleTTS,
+            tooltip: _ttsEnabled ? 'Silenciar voz' : 'Activar voz',
+          ),
+          if (_isListening)
+            IconButton(
+              icon: Icon(Icons.stop, color: Colors.red),
+              onPressed: _stopListening,
+              tooltip: 'Detener reconocimiento de voz',
+            ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(20),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Controles de volumen
+              _buildVolumeControls(),
+
+              SizedBox(height: 20),
+
+              // Título
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Complete el formulario:',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.record_voice_over),
+                    onPressed:
+                        () => _speak(
+                          "Formulario de registro. Use los botones de micrófono para llenar campos por voz",
+                        ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 20),
+
+              // Campo País (nuevo)
+              _buildTextFieldWithSpeech(
+                controller: _paisController,
+                label: 'País *',
+                hint: 'Ingrese su país (por ejemplo: Canadá)',
+                fieldName: 'País',
+                description:
+                    'Requerido. Diga o escriba su país. Esto ajustará el prefijo telefónico automáticamente',
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Por favor ingrese su país';
+                  }
+                  return null;
+                },
+              ),
+
+              SizedBox(height: 15),
+
+              // Campo Nombre
+              _buildTextFieldWithSpeech(
+                controller: _nombreController,
+                label: 'Nombre completo *',
+                hint: 'Ingrese su nombre completo',
+                fieldName: 'Nombre completo',
+                description: 'Requerido. Escriba su nombre y apellido',
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Por favor ingrese su nombre';
+                  }
+                  return null;
+                },
+              ),
+
+              SizedBox(height: 15),
+
+              // Campo Email - CON PROCESAMIENTO ESPECIAL
+              _buildTextFieldWithSpeech(
+                controller: _emailController,
+                label: 'Correo electrónico *',
+                hint: 'ejemplo@correo.com',
+                fieldName: 'Correo electrónico',
+                description:
+                    'Requerido. Ingrese un email válido. Diga arroba para el símbolo @',
+                keyboardType: TextInputType.emailAddress,
+                isEmail: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Por favor ingrese su email';
+                  }
+                  if (!value.contains('@')) {
+                    return 'Ingrese un email válido';
+                  }
+                  return null;
+                },
+              ),
+
+              SizedBox(height: 15),
+
+              // Campo Teléfono
+              _buildTextFieldWithSpeech(
+                controller: _telefonoController,
+                label: 'Teléfono',
+                hint: '+57 300 123 4567',
+                fieldName: 'Teléfono',
+                description: 'Opcional. Ingrese su número de contacto',
+                keyboardType: TextInputType.phone,
+              ),
+
+              SizedBox(height: 15),
+
+              // Dropdown CON RECONOCIMIENTO DE VOZ
+              _buildDropdownWithSpeech(),
+
+              SizedBox(height: 15),
+
+              // Campo Mensaje
+              _buildTextFieldWithSpeech(
+                controller: _mensajeController,
+                label: 'Mensaje o comentarios',
+                hint: 'Escriba su mensaje aquí...',
+                fieldName: 'Mensaje',
+                description: 'Opcional. Escriba cualquier comentario adicional',
+                maxLines: 4,
+              ),
+
+              SizedBox(height: 20),
+
+              // Checkbox términos
+              _buildCheckboxWithSpeech(),
+
+              SizedBox(height: 30),
+
+              // Botones de acción CON VOZ
+              _buildActionButtons(),
+
+              SizedBox(height: 20),
+
+              // Botón para leer todo el formulario
+              Center(
+                child: OutlinedButton.icon(
+                  onPressed: () => _readFormSummary(),
+                  icon: Icon(Icons.audio_file),
+                  label: Text('LEER RESUMEN DEL FORMULARIO'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVolumeControls() {
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Control de Voz',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  _ttsEnabled ? Icons.volume_up : Icons.volume_off,
+                  color: Colors.blue,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Slider(
+                    value: _ttsVolume,
+                    min: 0.0,
+                    max: 1.0,
+                    divisions: 10,
+                    onChanged: _changeVolume,
+                  ),
+                ),
+                Text('${(_ttsVolume * 100).toInt()}%'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextFieldWithSpeech({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required String fieldName,
+    required String description,
+    TextInputType keyboardType = TextInputType.text,
+    int maxLines = 1,
+    bool isEmail = false,
+    String? Function(String?)? validator,
+  }) {
+    bool isThisFieldListening =
+        _isListening && _currentListeningField == fieldName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(label, style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            // Botón de ayuda (solo para leer descripción)
+            IconButton(
+              icon: Icon(Icons.volume_up, size: 18),
+              onPressed: () => _readFieldDescription(fieldName, description),
+              tooltip: 'Escuchar descripción del campo $fieldName',
+            ),
+            // Botón de micrófono
+            IconButton(
+              icon: Icon(
+                isThisFieldListening ? Icons.stop : Icons.mic,
+                size: 18,
+                color: isThisFieldListening ? Colors.red : Colors.blue,
+              ),
+              onPressed:
+                  () => _startFieldVoiceInput(
+                    fieldName,
+                    controller,
+                    isEmail: isEmail,
+                  ),
+              tooltip:
+                  isThisFieldListening
+                      ? 'Detener grabación para $fieldName'
+                      : 'Llenar $fieldName por voz',
+            ),
+          ],
+        ),
+        SizedBox(height: 5),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          validator: validator,
+          decoration: InputDecoration(
+            hintText: hint,
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.all(12),
+            enabledBorder:
+                isThisFieldListening
+                    ? OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.red, width: 2),
+                    )
+                    : null,
+          ),
+        ),
+        if (isThisFieldListening) ...[
+          SizedBox(height: 5),
+          Row(
+            children: [
+              Icon(Icons.record_voice_over, size: 14, color: Colors.red),
+              SizedBox(width: 5),
+              Text(
+                'Escuchando... Hable ahora',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.red,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDropdownWithSpeech() {
+    bool isDropdownListening =
+        _isListening && _currentListeningField == 'dropdown';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Tipo de consulta *',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            IconButton(
+              icon: Icon(Icons.volume_up, size: 18),
+              onPressed:
+                  () => _speak(
+                    "Tipo de consulta. Seleccione una opción del menú desplegable. Diga opción uno, dos, tres o cuatro",
+                  ),
+              tooltip: 'Escuchar descripción del tipo de consulta',
+            ),
+            IconButton(
+              icon: Icon(
+                isDropdownListening ? Icons.stop : Icons.mic,
+                size: 18,
+                color: isDropdownListening ? Colors.red : Colors.blue,
+              ),
+              onPressed: _startDropdownVoiceInput,
+              tooltip:
+                  isDropdownListening
+                      ? 'Detener selección por voz'
+                      : 'Seleccionar opción por voz',
+            ),
+          ],
+        ),
+        SizedBox(height: 5),
+        Container(
+          decoration: BoxDecoration(
+            border:
+                isDropdownListening
+                    ? Border.all(color: Colors.red, width: 2)
+                    : null,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: DropdownButtonFormField<String>(
+            value: _selectedOption,
+            items:
+                ['Opción 1', 'Opción 2', 'Opción 3', 'Opción 4'].map((
+                  String value,
+                ) {
+                  return DropdownMenuItem<String>(
+                    value: value,
+                    child: Text(value),
+                  );
+                }).toList(),
+            onChanged: (newValue) {
+              setState(() {
+                _selectedOption = newValue!;
+              });
+              _speak("Seleccionado: $newValue");
+            },
+            decoration: InputDecoration(
+              border: OutlineInputBorder(),
+              contentPadding: EdgeInsets.all(12),
+            ),
+          ),
+        ),
+        if (isDropdownListening) ...[
+          SizedBox(height: 5),
+          Row(
+            children: [
+              Icon(Icons.record_voice_over, size: 14, color: Colors.red),
+              SizedBox(width: 5),
+              Text(
+                'Escuchando... Diga opción uno, dos, tres o cuatro',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.red,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildCheckboxWithSpeech() {
+    return Row(
+      children: [
+        Checkbox(
+          value: _aceptoTerminos,
+          onChanged: (bool? value) {
+            setState(() {
+              _aceptoTerminos = value!;
+            });
+            _speak(value! ? "Términos aceptados" : "Términos no aceptados");
+          },
+        ),
+        Expanded(
+          child: GestureDetector(
+            onTap: () {
+              setState(() {
+                _aceptoTerminos = !_aceptoTerminos;
+              });
+              _speak(
+                _aceptoTerminos
+                    ? "Términos aceptados"
+                    : "Términos no aceptados",
+              );
+            },
+            child: Text(
+              'Acepto los términos y condiciones *',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
+        IconButton(
+          icon: Icon(Icons.volume_up, size: 18),
+          onPressed:
+              () => _speak(
+                "Debe aceptar los términos y condiciones para continuar",
+              ),
+          tooltip: 'Escuchar descripción de términos y condiciones',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionButtons() {
+    bool isSubmitListening = _isListening && _currentListeningField == 'submit';
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                decoration:
+                    isSubmitListening
+                        ? BoxDecoration(
+                          border: Border.all(color: Colors.red, width: 2),
+                          borderRadius: BorderRadius.circular(8),
+                        )
+                        : null,
+                child: ElevatedButton.icon(
+                  onPressed: _submitForm,
+                  icon: Icon(Icons.send),
+                  label: Text('ENVIAR FORMULARIO'),
+                  style: ElevatedButton.styleFrom(
+                    padding: EdgeInsets.symmetric(vertical: 15),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 10),
+            IconButton(
+              icon: Icon(
+                isSubmitListening ? Icons.stop : Icons.mic,
+                size: 24,
+                color: isSubmitListening ? Colors.red : Colors.green,
+              ),
+              onPressed: _startSubmitVoiceInput,
+              tooltip:
+                  isSubmitListening
+                      ? 'Detener envío por voz'
+                      : 'Enviar formulario por voz',
+            ),
+          ],
+        ),
+        if (isSubmitListening) ...[
+          SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.record_voice_over, size: 14, color: Colors.red),
+              SizedBox(width: 5),
+              Text(
+                'Escuchando... Diga "sí" para enviar o "no" para cancelar',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.red,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _readFormSummary() {
+    String summary = """
+      Resumen del formulario.
+      Nombre: ${_nombreController.text.isEmpty ? 'No ingresado' : _nombreController.text}.
+      Email: ${_emailController.text.isEmpty ? 'No ingresado' : _emailController.text}.
+      Teléfono: ${_telefonoController.text.isEmpty ? 'No ingresado' : _telefonoController.text}.
+      País: ${_paisController.text.isEmpty ? 'No ingresado' : _paisController.text}.
+      Tipo de consulta: $_selectedOption.
+      Mensaje: ${_mensajeController.text.isEmpty ? 'No ingresado' : _mensajeController.text}.
+      Términos: ${_aceptoTerminos ? 'Aceptados' : 'No aceptados'}.
+    """;
+    _speak(summary);
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _emailController.dispose();
+    _telefonoController.dispose();
+    _mensajeController.dispose();
+    _paisController.dispose();
+    flutterTts.stop();
+    speechToText.stop();
+    super.dispose();
+  }
+}
